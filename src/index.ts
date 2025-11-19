@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { FastMCP } from "fastmcp";
 import { z } from "zod";
 import createLogger from "./logger.js";
@@ -20,6 +21,7 @@ const server = new FastMCP({
 
 const dbUrl = process.env.TURSO_DATABASE_URL;
 const authToken = process.env.TURSO_AUTH_TOKEN;
+const testMode = process.env.TEST_MODE === "true";
 const logFile = getLogFile();
 
 const logger = createLogger(logFile);
@@ -36,12 +38,17 @@ if (!authToken) {
 
 let db: Client;
 
-try {
-	db = createClient({ url: dbUrl, authToken });
-	logger.info("Successfully connected to Turso database");
-} catch (error) {
-	logger.error("Failed to connect to Turso database", error);
-	process.exit(1);
+if (!testMode) {
+	try {
+		db = createClient({ url: dbUrl, authToken });
+		logger.info("Successfully connected to Turso database");
+	} catch (error) {
+		logger.error("Failed to connect to Turso database", error);
+		process.exit(1);
+	}
+} else {
+	logger.info("Running in test mode, skipping database connection");
+	db = null as any;
 }
 
 server.addTool({
